@@ -53,6 +53,7 @@ class Browsing(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Recent entries", page.text)
             self.assertIn("Entries", page.text)
             self.assertNotIn('href="/sample/maintenance"', page.text)
+            self.assertNotIn('href="/sample/sqlite_sequence"', page.text)
             self.assertNotIn('href="/sample/empty_table"', page.text)
             self.assertNotIn('href="/sample/sample_view"', page.text)
         full = await self.client.get("/sample?_show_hidden=1")

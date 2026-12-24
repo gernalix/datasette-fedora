@@ -94,9 +94,6 @@ class Catalogue:
     def label(self, db, table):
         return self.menus.get(db, {}).get("labels", {}).get(table, table)
 
-    def column(self, db, name):
-        return self.menus.get(db, {}).get("columns", {}).get(name, name)
-
     def facets(self, groups):
         result = []
         for group in groups:
@@ -110,7 +107,7 @@ class Catalogue:
     async def visible(self, name, table_names, view_names):
         db = self.ds.get_database(name)
         skip = set(self.menus.get(name, {}).get("hide", ()))
-        names = set(table_names) - skip
+        names = {n for n in table_names if not n.casefold().startswith("sqlite_")} - skip
         if names and self.options.get("hide_empty", True):
             names = await db.execute_fn(lambda conn: populated(conn, names))
         names.update(set(view_names) - skip)

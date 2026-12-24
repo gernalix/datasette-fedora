@@ -14,7 +14,7 @@ from tests.sample import example
 
 def main():
     with tempfile.TemporaryDirectory() as directory, socket.socket() as sock:
-        gateway, sign = example(directory)
+        gateway, sign = example(directory, browsing=True)
         token = sign().encode()
 
         async def sample(scope, receive, send):
@@ -49,12 +49,12 @@ def main():
                     "--disable-dev-shm-usage",
                     "--user-data-dir=" + directory + "/browser",
                     "--dump-dom",
-                    f"http://127.0.0.1:{port}/sample/sample_rows",
+                    f"http://127.0.0.1:{port}/sample/records",
                 ],
                 timeout=35,
                 text=True,
             )
-            if "Oak" not in dom or "private_state" in dom:
+            if "2/7/26 00:04" not in dom or ">Recorded</a>" not in dom or "private_state" in dom:
                 raise RuntimeError("Browser acceptance failed")
         finally:
             server.should_exit = True

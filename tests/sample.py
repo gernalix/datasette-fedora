@@ -33,7 +33,7 @@ def example(directory, *, browsing=False):
         with closing(sqlite3.connect(copy)) as db:
             db.executescript("""
             create table empty_table(id integer primary key);
-            create table maintenance(id integer primary key);
+            create table maintenance(id integer primary key autoincrement);
             insert into maintenance values(1);
             create table records(id integer primary key, recorded_at text);
             insert into records values(1, '2026-07-01T22:04:59Z');

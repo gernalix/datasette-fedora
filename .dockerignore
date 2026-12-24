@@ -7,5 +7,6 @@
 !plugins/
 !plugins/identity.py
 !plugins/browsing.py
+!plugins/timeline.py
 !templates/
 !templates/*.html

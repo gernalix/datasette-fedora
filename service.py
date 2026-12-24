@@ -64,6 +64,8 @@ def application(profile):
     menus = browsing.get("databases", {})
     if not set(menus) <= set(specs):
         raise ValueError("Unknown database in browsing profile")
+    if not set(browsing.get("timeline", {})) <= set(menus):
+        raise ValueError("Unknown database in timeline")
     if not specs:
         raise ValueError("No databases configured")
     files = []

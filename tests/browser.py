@@ -40,20 +40,22 @@ def main():
             executable = shutil.which("google-chrome") or shutil.which("chromium")
             if not executable:
                 raise RuntimeError("Chrome required")
-            dom = subprocess.check_output(
-                [
-                    executable,
-                    "--headless",
-                    "--disable-gpu",
-                    "--disable-background-networking",
-                    "--disable-dev-shm-usage",
-                    "--user-data-dir=" + directory + "/browser",
-                    "--dump-dom",
-                    f"http://127.0.0.1:{port}/sample/records",
-                ],
-                timeout=35,
-                text=True,
-            )
+            flags = [
+                executable,
+                "--headless",
+                "--disable-gpu",
+                "--disable-background-networking",
+                "--disable-dev-shm-usage",
+                "--user-data-dir=" + directory + "/browser",
+                "--dump-dom",
+            ]
+
+            def rendered(path):
+                return subprocess.check_output(
+                    [*flags, f"http://127.0.0.1:{port}{path}"], timeout=35, text=True
+                )
+
+            dom = rendered("/sample/records")
             expected = (
                 "2/7/26 00:04",
                 ">Recorded</a>",
@@ -63,6 +65,9 @@ def main():
             )
             if any(marker not in dom for marker in expected) or "private_state" in dom:
                 raise RuntimeError("Browser acceptance failed")
+            day = rendered("/-/timeline?day=2026-07-02")
+            if not all(m in day for m in ("Daily timeline", "2/7/26 00:04", "Notebook", "1 event")):
+                raise RuntimeError("Timeline browser acceptance failed")
         finally:
             server.should_exit = True
             thread.join(10)

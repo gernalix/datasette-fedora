@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "_catalogue.html" as ui with context %}
+{% block title %}Daily timeline · {{ day }}{% endblock %}
+{% block body_class %}daily-timeline{% endblock %}
+{% block extra_head %}{{ super() }}{{ ui.styles() }}
+<style>
+.timeline-header,.timeline-filters,.day-links,.time-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1rem}
+.timeline-header,.time-nav{justify-content:space-between}
+.day-links a{font-size:.92em}
+.timeline-filters{margin:.95rem 0 1.15rem;align-items:flex-end}
+.timeline-filters label{display:grid;gap:.25rem;font-weight:600;font-size:.95rem;min-width:0}
+.timeline-filters select,.timeline-filters input,.timeline-filters button{box-sizing:border-box;font:inherit;font-weight:400;background:white;color:#1b3043;min-height:2.6rem;border:1px solid #97aeb9;border-radius:.42rem;padding:.45rem .72rem;max-width:100%}
+.timeline-filters button{border-color:#075b56;background:#075b56;color:white;font-weight:600;cursor:pointer}
+.time-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.25rem),1fr));list-style:none;padding:0;gap:.55rem;margin:0 0 1rem}
+.time-summary li a{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border:1px solid #c6e2e0;border-radius:.45rem;background:#f1faf9;color:#055651;text-decoration:none;padding:.55rem .8rem}
+.time-summary a:hover,.timeline-filters button:hover{border-color:#055651}
+.time-summary small{display:block;color:#526474;margin:.25rem .4rem;font-size:.83em}
+.time-summary strong,.time-data time,.time-count{font-variant-numeric:tabular-nums;white-space:nowrap}
+.time-nav{border-top:1px solid #d5e0e5;padding:1rem 0}
+.time-data{margin:0 0 1rem;width:100%;border-collapse:collapse;line-height:1.45}
+.time-data td,.time-data th{text-align:left;padding:.6rem .5rem;border:0;border-bottom:1px solid #dce5eb;vertical-align:top}
+.time-data th{background:#edf3f6;color:#324b5d}
+.time-data tr:hover{background:#f6fafb}
+.time-data .event-hour th{font-weight:600;background:#f1faf9;color:#075b56;font-size:.88rem}
+.time-warning{border-left:4px solid #ba7017;padding:.7rem 1rem;background:#fff7e8;color:#65420c}
+@media(max-width:700px){
+  .time-data thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .time-data,.time-data tbody,.time-data tr{display:block}
+  .time-data tr{border-bottom:1px solid #dce5eb;padding:.45rem 0}
+  .time-data td{display:grid;grid-template-columns:5.25rem minmax(0,1fr);padding:.2rem .25rem;border:0;overflow-wrap:anywhere}
+  .time-data td::before{content:attr(data-label);font-size:.88em;color:#526474}
+  .time-data tr.event-hour{padding:0}
+  .event-hour th{display:block;border:0}
+  .timeline-filters label{flex:1 1 11rem}
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="catalogue">
+  <div class="timeline-header">
+    <h1>Daily timeline</h1>
+    <nav class="day-links" aria-label="Change day">
+      <a href="{{ previous_day }}">← Previous day</a>
+      <a href="{{ today }}">Today</a>
+      <a href="{{ next_day }}">Next day →</a>
+    </nav>
+  </div>
+  <p class="catalogue-meta">Events that started on the selected day · {{ timezone }} · Newest first</p>
+  <form class="timeline-filters" method="get" action="{{ urls.path('/-/timeline') }}">
+    <label>Day<input name="day" type="date" required value="{{ day }}"></label>
+    <label>Source<select name="source">
+      <option value="">All sources</option>
+      {% for name,title in choices %}<option value="{{ name }}"{% if name == selected %} selected{% endif %}>{{ title }}</option>{% endfor %}
+    </select></label>
+    <button type="submit">Show events</button>
+    {% if selected %}<a href="{{ all_sources }}">All sources</a>{% endif %}
+  </form>
+  {% if partial %}<p role="status" class="time-warning">Some sources could not be read. Counts and events are incomplete.</p>{% endif %}
+  <ul class="time-summary" aria-label="Events by source">
+    {% for s in sources %}<li>
+      <a href="{{ urls.path('/-/timeline') }}?day={{ day }}&amp;source={{ s.name|urlencode }}">
+        <span>{{ s.title }}</span><strong>{{ "{:,}".format(s.count) if s.count is not none else "Unavailable" }}</strong>
+      </a>
+      {% if s.note %}<small>{{ s.note }}</small>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  <div class="time-nav">
+    <strong class="time-count">{% if events %}{{ "{:,}".format(page_start) }}–{{ "{:,}".format(page_start + events|length - 1) }} of {% endif %}{{ "{:,}".format(total) }} {{ "event" if total == 1 else "events" }}</strong>
+    <a href="{{ json_page }}">JSON</a>
+  </div>
+  {% if events %}
+  <table class="time-data" aria-label="Daily events">
+    <thead><tr><th>Start</th><th>Source</th><th>Event</th><th>End</th><th>Seconds</th></tr></thead>
+    <tbody>
+      {% for e in events %}
+      {% if loop.changed(e.when[-5:-3]) %}<tr class="event-hour"><th colspan="5" scope="rowgroup">{{ e.when[-5:-3] }}:00</th></tr>{% endif %}
+      <tr class="time-event">
+        <td data-label="Start"><time class="display-date" datetime="{{ e.start }}" title="{{ e.start }}">{{ e.when }}</time></td>
+        <td data-label="Source"><a href="{{ urls.database(e.source) }}">{{ e.title }}</a></td>
+        <td data-label="Event">{{ e.kind or "—" }}{% if e.date_only %} <small>(date only)</small>{% endif %}</td>
+        <td data-label="End">{% if e.until %}<time class="display-date" datetime="{{ e.end }}" title="{{ e.end }}">{{ e.until }}</time>{% else %}—{% endif %}</td>
+        <td data-label="Seconds">{{ "{:,.2f}".format(e.seconds) if e.seconds is not none else "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>{{ "No events on this page." if paged or partial else "No events recorded for this day." }}</p>{% endif %}
+  <nav class="time-nav" aria-label="Timeline pages">
+    {% if paged %}<a href="{{ daily }}">Newest events</a>{% else %}<a href="{{ urls.instance() }}">All databases</a>{% endif %}
+    {% if next %}<a rel="next" href="{{ next }}">Older events →</a>{% endif %}
+  </nav>
+</div>
+{% endblock %}

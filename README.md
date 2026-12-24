@@ -68,3 +68,27 @@ Calendar dates use midnight. Naive times are local except for columns ending in
 `_utc` or listed in `browsing.naive_utc`. Filtering, editing, exports, and API
 values use the original data. Navigation choices grant no permissions and do not
 restrict SQL or direct links. Keep sensitive data out of every served database.
+
+## Daily timeline
+
+The optional `/-/timeline` page merges starts from independently readable tables.
+Add a `timeline` mapping under `browsing`, alongside `databases`, with entries
+such as `example: {table: events, start: started_utc, end: ended_utc}`. The example
+assumes a registered, already filtered database called `example`. Each table
+must have a rowid and an index on its UTC ISO start column. Use `dates: true`
+for a calendar day column instead. Optional `seconds` and `kind` settings identify
+approved duration and type fields. The optional `note` appears under the source.
+
+Use `/-/timeline.json?day=2026-07-02` for JSON. A day runs from local midnight
+up to the next local midnight. Only event starts are included. Source counts
+cover the day, and the next link continues a page of at most 120 events.
+Separate reads can see different commits. Restart at the first page after
+source changes. Permission checks run before queries. The reader uses up to
+three simultaneous sources, a 600 ms SQL budget per query and a five-second
+collection deadline. A partial response identifies unavailable sources.
+
+For private producers, use the separate `time_projection.py` helper outside
+the web process to publish only validated date, time and fixed category values.
+Supply microsecond offsets since the Unix epoch or Python calendar dates.
+The host owns the source adapter, field policy and refresh interval. Never
+mount a producer file in the application just to obtain a time column.

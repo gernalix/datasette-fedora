@@ -11,6 +11,7 @@ deploy/systemd/datasette.service
 gateway.py
 plugins/browsing.py
 plugins/identity.py
+plugins/timeline.py
 projection.py
 pyproject.toml
 requirements.txt
@@ -21,10 +22,14 @@ templates/_table.html
 templates/database.html
 templates/index.html
 templates/query.html
+templates/timeline.html
 tests/__init__.py
 tests/browser.py
 tests/sample.py
 tests/test_browsing.py
 tests/test_service.py
+tests/test_time_projection.py
+tests/test_timeline.py
+time_projection.py
 tools/public_tree.py
 tools/sources.txt

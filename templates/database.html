@@ -10,6 +10,7 @@
   <div class="catalogue-head">
     <h1>{{ catalogue.title(database) }}</h1>
     <nav class="utilities" aria-label="Database tools">
+      {% if database in catalogue.options.get("timeline", {}) %}<a href="{{ urls.path('/-/timeline') }}?source={{ database|urlencode }}">Daily timeline</a>{% endif %}
       {% if allow_execute_sql %}<a href="{{ urls.database(database) }}/-/query">SQL editor</a>{% endif %}
       <a href="{{ urls.database(database) }}/-/schema">Schema</a>
       <a href="{{ urls.database(database) }}?_show_hidden=1">Show all{% if omitted %} ({{ omitted }} hidden){% endif %}</a>

@@ -13,6 +13,13 @@
   {% include "_action_menu.html" %}
   {{ top_homepage() }}
   {% include "_description_source_license.html" %}
+  {% if catalogue.options.get("timeline") %}
+  <ul class="shortcuts" aria-label="Day browser">
+    <li><a href="{{ urls.path('/-/timeline') }}"><strong>Daily timeline<span aria-hidden="true">→</span></strong>
+      <small>Pick a day to see events across sources, or narrow the results to one source.</small>
+    </a></li>
+  </ul>
+  {% endif %}
   <p class="catalogue-meta">Quick views and selected tables</p>
   {% for card in catalogue.home(databases) %}
   <section class="catalogue-block">

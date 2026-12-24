@@ -40,6 +40,7 @@ def example(directory, *, browsing=False):
             """)
         catalogue = {
             "timezone": "Europe/Paris",
+            "timeline": {"sample": {"table": "records", "start": "recorded_at"}},
             "databases": {
                 "sample": {
                     "title": "Notebook",

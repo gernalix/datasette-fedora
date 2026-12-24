@@ -3,6 +3,8 @@ access:
   issuer: https://example.cloudflareaccess.com
   audience: replace-with-application-audience
   account: viewer@example.invalid
+redirects:
+  /old-notes: /example/notes
 databases:
   example:
     file: /srv/private/example.db

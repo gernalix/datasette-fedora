@@ -10,8 +10,17 @@ from jwt import PyJWKClient
 
 
 class Access:
-    def __init__(self, app, *, issuer, audience, account):
+    def __init__(self, app, *, issuer, audience, account, redirects=None):
         self.app = app
+        self.redirects = {}
+        for path, target in (redirects or {}).items():
+            if (
+                not re.fullmatch(r"/[a-zA-Z0-9_/-]+", path)
+                or not re.fullmatch(r"/[a-zA-Z0-9_-][a-zA-Z0-9/_?&=.-]*", target)
+                or ".." in target
+            ):
+                raise ValueError("Only local redirect paths are allowed")
+            self.redirects[path] = target.encode("ascii")
         self.issuer = issuer.rstrip("/")
         if not re.fullmatch(r"https://[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com", self.issuer):
             raise ValueError("Invalid Access issuer")
@@ -74,6 +83,18 @@ class Access:
                 }
             )
             return await send({"type": "http.response.body", "body": b"Access denied"})
+        if scope["method"] in {"GET", "HEAD"} and scope["path"] in self.redirects:
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 302,
+                    "headers": [
+                        (b"location", self.redirects[scope["path"]]),
+                        (b"cache-control", b"private, no-store"),
+                    ],
+                }
+            )
+            return await send({"type": "http.response.body", "body": b""})
         headers = []
         for k, v in scope["headers"]:
             if k.lower().startswith(b"cf-access-") or k.lower() in (

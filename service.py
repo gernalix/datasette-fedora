@@ -110,7 +110,7 @@ def application(profile):
             ds.add_database(
                 Projection(ds, spec["file"], spec["source"], spec["editable"]), name=name
             )
-    return Access(ds.app(), **profile["access"])
+    return Access(ds.app(), redirects=profile.get("redirects"), **profile["access"])
 
 
 def main():

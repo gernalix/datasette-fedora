@@ -25,6 +25,22 @@ class Service(unittest.IsolatedAsyncioTestCase):
     def identity(self, **params):
         return {"Cf-Access-Jwt-Assertion": self.sign(**params)}
 
+    async def test_legacy_links_need_a_verified_account(self):
+        self.app.redirects["/older"] = b"/sample/sample_rows"
+        self.assertEqual((await self.client.get("/older")).status_code, 403)
+        r = await self.client.get("/older", headers=self.identity())
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.headers["location"], "/sample/sample_rows")
+        for value in ["//example.invalid", "/a\r\nX: value", "https://example.invalid", "/../x"]:
+            with self.assertRaises(ValueError):
+                Access(
+                    None,
+                    issuer="https://sample.cloudflareaccess.com",
+                    audience="sample",
+                    account="owner@example.invalid",
+                    redirects={"/older": value},
+                )
+
     async def test_access_denied(self):
         for path in [
             "/",

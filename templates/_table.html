@@ -8,6 +8,8 @@
     const labels = {{ labels|tojson }};
     const tableName = {{ table|tojson }};
     const caption = {{ caption|tojson }};
+    const databaseName = {{ database|tojson }};
+    const databaseTitle = {{ catalogue.title(database)|tojson }};
     function relabel(element, original, label) {
         if (!element || !label || original === label) return;
         for (const node of element.childNodes) {
@@ -20,16 +22,32 @@
             }
         }
     }
+    const prefix = databaseName + ": " + tableName;
+    if (document.title === prefix || document.title.startsWith(prefix + ":")) {
+        document.title = caption + " · " + databaseTitle + document.title.slice(prefix.length);
+    }
     relabel(document.querySelector("section.content h1"), tableName, caption);
     for (const crumb of document.querySelectorAll(".crumbs a")) {
-        relabel(crumb, tableName, caption);
+        if (crumb.textContent.trim() === databaseName) relabel(crumb, databaseName, databaseTitle);
+        else relabel(crumb, tableName, caption);
     }
     for (const cell of document.querySelectorAll(".rows-and-columns th[data-column]")) {
         const name = cell.dataset.column;
         if (Object.hasOwn(labels, name)) relabel(cell.querySelector("a") || cell, name, labels[name]);
     }
-    for (const option of document.querySelectorAll("form.filters select[name^='_filter_column_'] option[value]")) {
-        if (Object.hasOwn(labels, option.value)) option.textContent = labels[option.value];
+    for (const facet of document.querySelectorAll(".facet-info[data-column]")) {
+        const name = facet.dataset.column;
+        if (Object.hasOwn(labels, name)) relabel(facet.querySelector(".facet-info-name strong"), name, labels[name]);
+    }
+    for (const select of document.querySelectorAll("form.filters select[name^='_filter_column'], form.filters select[name='_sort']")) {
+        for (const option of select.options) {
+            const name = option.value;
+            if (!name || !Object.hasOwn(labels, name)) continue;
+            // Datasette's filter options normally derive their value from their text.
+            // Pin that value before changing the label, including in cloned filter rows.
+            option.value = name;
+            option.textContent = (select.name === "_sort" ? "Sort by " : "") + labels[name];
+        }
     }
 })();
 </script>

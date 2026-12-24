@@ -54,7 +54,14 @@ def main():
                 timeout=35,
                 text=True,
             )
-            if "2/7/26 00:04" not in dom or ">Recorded</a>" not in dom or "private_state" in dom:
+            expected = (
+                "2/7/26 00:04",
+                ">Recorded</a>",
+                "<title>Entries · Notebook:",
+                '<option value="recorded_at">Recorded</option>',
+                '<option value="recorded_at">Sort by Recorded</option>',
+            )
+            if any(marker not in dom for marker in expected) or "private_state" in dom:
                 raise RuntimeError("Browser acceptance failed")
         finally:
             server.should_exit = True

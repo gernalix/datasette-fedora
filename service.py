@@ -100,7 +100,6 @@ def application(profile):
     ds = Datasette(
         files=files,
         config=config,
-        settings=settings,
         cache_headers=False,
         plugins_dir=str(Path(__file__).parent / "plugins"),
         metadata=profile.get("metadata") or {},

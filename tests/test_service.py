@@ -1,0 +1,112 @@
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+
+import httpx2 as httpx
+
+from gateway import Access
+from projection import rebuild
+from tests.sample import example
+
+
+class Service(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.app, self.sign = example(tmp.name)
+        self.client = httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=self.app), base_url="http://testserver"
+        )
+        self.addAsyncCleanup(self.client.aclose)
+
+    def identity(self, **params):
+        return {"Cf-Access-Jwt-Assertion": self.sign(**params)}
+
+    async def test_access_denied(self):
+        for path in [
+            "/",
+            "/.json",
+            "/sample",
+            "/sample/sample_rows.json",
+            "/-/plugins",
+            "/-/auth-token",
+        ]:
+            r = await self.client.get(
+                path, headers={"X-Verified-Viewer": "true", "Authorization": "Bearer invalid"}
+            )
+            self.assertEqual(r.status_code, 403)
+        for kwargs in [
+            {"email": "other@example.invalid"},
+            {"aud": "another"},
+            {"iss": "https://other.invalid"},
+            {"exp": 1},
+        ]:
+            self.assertEqual(
+                (await self.client.get("/", headers=self.identity(**kwargs))).status_code, 403
+            )
+        self.assertEqual(
+            (
+                await self.client.get("/", headers={"cookie": "CF_Authorization=invalid"})
+            ).status_code,
+            403,
+        )
+
+    async def test_api(self):
+        headers = self.identity()
+        for path in [
+            "/",
+            "/.json",
+            "/sample",
+            "/sample/sample_rows.json",
+            "/sample/sample_view.json",
+        ]:
+            response = await self.client.get(path, headers=headers)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertIn("no-store", response.headers["cache-control"])
+            self.assertNotIn("private_state", response.text)
+        self.assertEqual(
+            (await self.client.get("/sample/private_state", headers=headers)).status_code, 404
+        )
+        self.assertNotEqual((await self.client.get("/sample.db", headers=headers)).status_code, 200)
+        value = await self.client.get(
+            "/sample/sample_rows.json?_shape=array",
+            headers={"cookie": "CF_Authorization=" + self.sign()},
+        )
+        self.assertEqual(value.json(), [{"id": 1, "title": "Oak"}])
+
+    async def test_edit_source(self):
+        headers = {**self.identity(), "Content-Type": "application/json"}
+        r = await self.client.post(
+            "/sample/sample_rows/-/insert", headers=headers, json={"row": {"title": "Pine"}}
+        )
+        self.assertIn(r.status_code, (200, 201), r.text[:250])
+        with closing(sqlite3.connect(self.root / "origin.db")) as db:
+            self.assertEqual(db.execute("select count(*) from sample_rows").fetchone()[0], 2)
+        r = await self.client.post(
+            "/sample/private_state/-/insert", headers=headers, json={"row": {"preference": "Red"}}
+        )
+        self.assertNotIn(r.status_code, (200, 201))
+        rebuild(self.root / "origin.db", self.root / "sample.db", ["sample_rows"], ["sample_view"])
+        self.assertIn(
+            "Pine", (await self.client.get("/sample/sample_rows.json", headers=headers)).text
+        )
+
+    async def test_failed_refresh_preserves_existing(self):
+        with self.assertRaises((KeyError, ValueError)):
+            rebuild(self.root / "origin.db", self.root / "sample.db", ["missing"])
+        with closing(sqlite3.connect(self.root / "sample.db")) as db:
+            self.assertEqual(db.execute("select * from sample_view").fetchall(), [("Oak",)])
+        with self.assertRaises(ValueError):
+            rebuild(self.root / "origin.db", self.root / "origin.db", ["sample_rows"])
+
+    def test_strict_issuer(self):
+        for bad in [
+            "http://example.invalid",
+            "https://sample.cloudflareaccess.com@invalid",
+            "https://sample.cloudflareaccess.com/path",
+        ]:
+            with self.assertRaises(ValueError):
+                Access(None, issuer=bad, audience="sample", account="owner@example.invalid")

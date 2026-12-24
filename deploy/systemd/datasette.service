@@ -1,0 +1,19 @@
+[Unit]
+Description=Protected Datasette alpha
+After=network.target
+StartLimitIntervalSec=240
+StartLimitBurst=4
+
+[Service]
+Type=exec
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=%h/projects/datasette-fedora
+ExecStart=/usr/bin/python3 -B service.py %h/.config/datasette/datasette.yaml
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!requirements.txt
+!gateway.py
+!service.py
+!projection.py
+!plugins/
+!plugins/identity.py

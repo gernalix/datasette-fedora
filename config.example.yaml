@@ -1,0 +1,13 @@
+# Replace all values in a private file outside the repository.
+access:
+  issuer: https://example.cloudflareaccess.com
+  audience: replace-with-application-audience
+  account: viewer@example.invalid
+databases:
+  example:
+    file: /srv/private/example.db
+    # Optionally materialize a subset of a separate producer.
+    # source: /srv/private/producer.db
+    # tables: [notes]
+    # views: []
+    # editable: [notes]

@@ -6,3 +6,6 @@
 !projection.py
 !plugins/
 !plugins/identity.py
+!plugins/browsing.py
+!templates/
+!templates/*.html

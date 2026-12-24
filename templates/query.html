@@ -1,0 +1,12 @@
+{% extends "default:query.html" %}
+{% block title %}{% if catalogue and stored_query %}{{ metadata.title or stored_query }} · {{ catalogue.title(database) }}{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block extra_head %}
+{{ super() }}
+{% if catalogue and stored_query %}
+<style>
+.query .table-wrapper td { vertical-align:top }
+.query .table-wrapper td:not(:has(.display-date)) { max-width:42rem;overflow-wrap:anywhere }
+.query form.sql:has(input[name="sql"][type="hidden"]) { margin-bottom:1em }
+</style>
+{% endif %}
+{% endblock %}

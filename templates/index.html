@@ -1,0 +1,33 @@
+{% extends "default:index.html" %}
+{% import "_catalogue.html" as ui with context %}
+{% block title %}{{ metadata.title or "Datasette" }} · Quick views{% endblock %}
+{% block extra_head %}{{ super() }}{{ ui.styles() }}{% endblock %}
+{% block content %}
+{% if catalogue %}
+<div class="catalogue">
+  <div class="catalogue-head">
+    <h1>{{ metadata.title or "Datasette" }}</h1>
+    <span class="catalogue-meta">{{ databases|length }} databases · {{ catalogue.options.get("timezone", "UTC") }}</span>
+  </div>
+  {% set action_links, action_title = homepage_actions, "Homepage actions" %}
+  {% include "_action_menu.html" %}
+  {{ top_homepage() }}
+  {% include "_description_source_license.html" %}
+  <p class="catalogue-meta">Quick views and selected tables</p>
+  {% for card in catalogue.home(databases) %}
+  <section class="catalogue-block">
+    <div class="catalogue-head">
+      <h2><a href="{{ urls.database(card.name) }}">{{ catalogue.title(card.name) }}</a></h2>
+      <a href="{{ urls.database(card.name) }}">Browse {{ card.visible|length }} {{ "table" if card.visible|length == 1 else "tables" }} →</a>
+    </div>
+    {{ ui.shortcuts(card.name, card.shortcuts) }}
+    <div class="labels">
+      {% for t in card.visible[:6] %}<a href="{{ urls.table(card.name, t) }}">{{ catalogue.label(card.name, t) }}</a>{% endfor %}
+      {% if card.visible|length > 6 %}<a href="{{ urls.database(card.name) }}">+{{ card.visible|length - 6 }} more</a>{% endif %}
+      {% if not card.visible %}<a href="{{ urls.database(card.name) }}?_show_hidden=1">Show all</a>{% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}{{ super() }}{% endif %}
+{% endblock %}

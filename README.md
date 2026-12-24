@@ -37,3 +37,34 @@ Production credentials and data are never needed by CI.
 Before upgrading the alpha, test projection refreshes, authentication failures,
 read queries and a complete write round trip on synthetic data. Preserve a
 verified backup of each producer and reconcile writes before rolling back.
+
+## Optional browsing profile
+
+Add the following to the private profile to enable a compact catalogue. Configure
+display labels and saved read-only queries per database. Use the same database
+keys as the main profile. Empty tables return to the menu on the next request
+after the first row is added. **Show all** restores Datasette's native listing.
+
+```yaml
+browsing:
+  timezone: Europe/Paris
+  hide_empty: true
+  databases:
+    example:
+      title: Notebook
+      labels: {notes: Entries}
+      columns: {created_at: Created}
+      hide: [maintenance]
+      queries:
+        recent:
+          title: Recent entries
+          description: The 50 most recent notes.
+          sql: select created_at, title from notes order by created_at desc limit 50
+```
+
+The display layer formats ISO dates and named Unix timestamps as day/month/year
+with a two-digit year and 24-hour time. Hover over a date to see its source.
+Calendar dates use midnight. Naive times are local except for columns ending in
+`_utc` or listed in `browsing.naive_utc`. Filtering, editing, exports, and API
+values use the original data. Navigation choices grant no permissions and do not
+restrict SQL or direct links. Keep sensitive data out of every served database.

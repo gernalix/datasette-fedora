@@ -1,0 +1,37 @@
+{% extends "default:database.html" %}
+{% import "_catalogue.html" as ui with context %}
+{% block extra_head %}{{ super() }}{{ ui.styles() }}{% endblock %}
+{% block title %}{{ catalogue.title(database) if catalogue else database }}{% endblock %}
+{% block content %}
+{% if catalogue and not show_hidden %}
+{% set visible = catalogue.visible(database, tables|rejectattr("hidden")|map(attribute="name")|list, views|map(attribute="name")|list) %}
+{% set omitted = tables|length + views|length - visible|length %}
+<div class="catalogue">
+  <div class="catalogue-head">
+    <h1>{{ catalogue.title(database) }}</h1>
+    <nav class="utilities" aria-label="Database tools">
+      {% if allow_execute_sql %}<a href="{{ urls.database(database) }}/-/query">SQL editor</a>{% endif %}
+      <a href="{{ urls.database(database) }}/-/schema">Schema</a>
+      <a href="{{ urls.database(database) }}?_show_hidden=1">Show all{% if omitted %} ({{ omitted }} hidden){% endif %}</a>
+    </nav>
+  </div>
+  {% set action_links, action_title = database_actions(), "Database actions" %}
+  {% include "_action_menu.html" %}
+  {{ top_database() }}
+  {% include "_description_source_license.html" %}
+  {% if queries %}<h2>Quick views</h2>{{ ui.shortcuts(database, queries) }}{% endif %}
+  {% if queries_more %}<p><a href="{{ urls.database(database) }}/-/queries">All saved queries</a></p>{% endif %}
+  <h2>Tables</h2>
+  <ul class="entries">
+    {% for name in visible %}
+    {% set item = tables|selectattr("name", "equalto", name)|first %}
+    <li><a href="{{ urls.table(database, name) }}"><span>{{ catalogue.label(database, name) }}</span>
+      <span class="catalogue-meta">{% if not item %}View{% elif item.count is not none %}{{ "{:,}".format(item.count - 1 if item.count_truncated else item.count) }}{{ "+" if item.count_truncated else "" }} {{ "row" if item.count == 1 else "rows" }}{% endif %}</span></a></li>
+    {% else %}<li>No matching tables. <a href="{{ urls.database(database) }}?_show_hidden=1">Show all</a></li>{% endfor %}
+  </ul>
+</div>
+{% else %}
+{% if catalogue %}<a class="catalogue-back" href="{{ urls.database(database) }}">← Back to selected tables</a>{% endif %}
+{{ super() }}
+{% endif %}
+{% endblock %}

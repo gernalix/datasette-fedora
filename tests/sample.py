@@ -14,7 +14,7 @@ from projection import rebuild
 from service import application
 
 
-def example(directory):
+def example(directory, *, browsing=False):
     path = Path(directory)
     source = path / "origin.db"
     copy = path / "sample.db"
@@ -28,6 +28,33 @@ def example(directory):
         """)
     os.chmod(source, 0o600)
     rebuild(source, copy, ["sample_rows"], ["sample_view"])
+    catalogue = {}
+    if browsing:
+        with closing(sqlite3.connect(copy)) as db:
+            db.executescript("""
+            create table empty_table(id integer primary key);
+            create table maintenance(id integer primary key);
+            insert into maintenance values(1);
+            create table records(id integer primary key, recorded_at text);
+            insert into records values(1, '2026-07-01T22:04:59Z');
+            """)
+        catalogue = {
+            "timezone": "Europe/Paris",
+            "databases": {
+                "sample": {
+                    "title": "Notebook",
+                    "hide": ["maintenance", "sample_view"],
+                    "labels": {"records": "Entries"},
+                    "columns": {"recorded_at": "Recorded"},
+                    "queries": {
+                        "recent": {
+                            "title": "Recent entries",
+                            "sql": "select recorded_at from records order by recorded_at desc limit 10",
+                        }
+                    },
+                }
+            },
+        }
     access = {
         "issuer": "https://sample.cloudflareaccess.com",
         "audience": "synthetic-audience",
@@ -36,6 +63,7 @@ def example(directory):
     app = application(
         {
             "access": access,
+            "browsing": catalogue,
             "https": False,
             "databases": {
                 "sample": {

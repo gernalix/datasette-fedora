@@ -1,0 +1,46 @@
+{% include "default:_table.html" %}
+{% if catalogue and database and table %}
+{% set labels = catalogue.menus.get(database, {}).get("columns", {}) %}
+{% set caption = catalogue.label(database, table) %}
+{% if labels or caption != table %}
+<script>
+(() => {
+    const labels = {{ labels|tojson }};
+    const tableName = {{ table|tojson }};
+    const caption = {{ caption|tojson }};
+    function relabel(element, original, label) {
+        if (!element || !label || original === label) return;
+        for (const node of element.childNodes) {
+            if (node.nodeType !== Node.TEXT_NODE) continue;
+            const text = node.nodeValue.trimStart();
+            if (text.startsWith(original) && /^(?:$|\s|:)/.test(text.slice(original.length))) {
+                node.nodeValue = node.nodeValue.replace(original, () => label);
+                element.title = original;
+                break;
+            }
+        }
+    }
+    relabel(document.querySelector("section.content h1"), tableName, caption);
+    for (const crumb of document.querySelectorAll(".crumbs a")) {
+        relabel(crumb, tableName, caption);
+    }
+    for (const cell of document.querySelectorAll(".rows-and-columns th[data-column]")) {
+        const name = cell.dataset.column;
+        if (Object.hasOwn(labels, name)) relabel(cell.querySelector("a") || cell, name, labels[name]);
+    }
+    for (const option of document.querySelectorAll("form.filters select[name^='_filter_column_'] option[value]")) {
+        if (Object.hasOwn(labels, option.value)) option.textContent = labels[option.value];
+    }
+})();
+</script>
+{% endif %}
+{% if labels %}
+<style>
+@media only screen and (max-width:576px) {
+{% for c in display_columns %}{% if c.name in labels %}
+body .rows-and-columns td:nth-of-type({{ loop.index }})::before { content: "{{ labels[c.name]|escape_css_string }}"; }
+{% endif %}{% endfor %}
+}
+</style>
+{% endif %}
+{% endif %}

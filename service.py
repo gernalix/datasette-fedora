@@ -6,6 +6,7 @@ import re
 import sqlite3
 from importlib.metadata import version
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import uvicorn
 import yaml
@@ -59,6 +60,10 @@ def application(profile):
     if version("datasette") != "1.0a41":
         raise RuntimeError("This release requires the pinned Datasette alpha")
     specs = profile["databases"]
+    browsing = profile.get("browsing") or {}
+    menus = browsing.get("databases", {})
+    if not set(menus) <= set(specs):
+        raise ValueError("Unknown database in browsing profile")
     if not specs:
         raise ValueError("No databases configured")
     files = []
@@ -89,6 +94,22 @@ def application(profile):
                 for t in editable
             }
         }
+        shortcuts = menus.get(name, {}).get("queries", {})
+        if shortcuts:
+            policy[name]["queries"] = {}
+            for slug, entry in shortcuts.items():
+                if not re.fullmatch(r"[a-z][a-z0-9_-]*", slug) or not re.match(
+                    r"(?i)^\s*(select|with)\b", entry["sql"]
+                ):
+                    raise ValueError("Invalid read-only shortcut")
+                policy[name]["queries"][slug] = {
+                    "title": entry["title"],
+                    "description": entry.get("description", ""),
+                    "sql": entry["sql"],
+                    "hide_sql": True,
+                    "is_trusted": False,
+                    "write": False,
+                }
     settings = {
         "allow_download": False,
         "default_allow_sql": True,
@@ -102,8 +123,11 @@ def application(profile):
         config=config,
         cache_headers=False,
         plugins_dir=str(Path(__file__).parent / "plugins"),
+        template_dir=str(Path(__file__).parent / "templates") if browsing else None,
         metadata=profile.get("metadata") or {},
     )
+    ds.browser_settings = browsing
+    ds.browser_zone = ZoneInfo(browsing.get("timezone", "UTC")) if browsing else None
     for name, spec in specs.items():
         if "source" in spec and spec.get("editable"):
             ds.remove_database(name)

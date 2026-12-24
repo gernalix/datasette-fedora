@@ -1,0 +1,37 @@
+{% macro styles() -%}
+<style>
+.catalogue{max-width:1120px;margin:0 auto 3rem;color:#1b3043;line-height:1.55}
+.catalogue a,.catalogue-back{color:#075b80;text-underline-offset:.2em}
+.catalogue a:focus-visible,.catalogue-back:focus-visible{outline:3px solid #d99025;outline-offset:3px}
+.catalogue .catalogue-head{display:flex;align-items:baseline;gap:.7em 1.5em;flex-wrap:wrap;justify-content:space-between}
+.catalogue .catalogue-head h1,.catalogue .catalogue-head h2{margin:0;line-height:1.3}
+.catalogue h1{font-size:clamp(1.7rem,3vw,2.25rem)}
+.catalogue h2{font-size:1.28rem}
+.catalogue .catalogue-head h2 a{text-decoration:none;color:inherit}
+.catalogue .catalogue-head h2 a:hover{text-decoration:underline}
+.catalogue .catalogue-meta{color:#526474;font-size:.92em}
+.catalogue .catalogue-block{border-top:1px solid #cdd9e0;padding:1.45rem 0 1.65rem}
+.catalogue .shortcuts,.catalogue .entries{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem;margin:.9rem 0}
+.catalogue li{margin:0;padding:0;overflow-wrap:anywhere}
+.catalogue .shortcuts a{display:block;height:100%;border:1px solid #c6e2e0;border-radius:.5rem;background:#f1faf9;padding:.85rem 1rem;box-sizing:border-box;text-decoration:none;color:#055651}
+.catalogue .shortcuts a:hover{background:#e5f5f2;border-color:#509e99}
+.catalogue .shortcuts strong{display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
+.catalogue .shortcuts small{font-size:.875em;line-height:1.45;display:block;margin-top:.3rem;color:#3a5259}
+.catalogue .entries{gap:.15rem 1.4rem}
+.catalogue .entries a{display:flex;align-items:baseline;justify-content:space-between;gap:.7rem;padding:.6rem 0;border-bottom:1px solid #dee7eb}
+.catalogue .labels{display:flex;gap:.4rem 1.05rem;flex-wrap:wrap;margin:.8rem 0 0}
+.catalogue .labels a{display:inline-block}
+.catalogue .utilities{display:flex;gap:1em;flex-wrap:wrap;font-size:.92em}
+.catalogue-back{display:inline-block;margin-bottom:1.1rem}
+</style>
+{%- endmacro %}
+{% macro shortcuts(db, queries) -%}
+{% if queries %}
+<ul class="shortcuts" aria-label="Quick views">
+{% for q in queries %}
+<li><a href="{{ urls.query(db, q.name) }}"><strong>{{ q.title or q.name }}<span aria-hidden="true">→</span></strong>
+{% if q.description %}<small>{{ q.description }}</small>{% endif %}</a></li>
+{% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}

@@ -1,0 +1,2 @@
+{% if catalogue %}{% set sorted_facet_results = catalogue.facets(sorted_facet_results) %}{% endif %}
+{% include "default:_facet_results.html" %}

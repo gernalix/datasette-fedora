@@ -57,7 +57,7 @@ class Projection(Database):
 
 
 def application(profile):
-    if version("datasette") != "1.0a41":
+    if version("datasette") != "1.0a44":
         raise RuntimeError("This release requires the pinned Datasette alpha")
     specs = profile["databases"]
     browsing = profile.get("browsing") or {}
@@ -119,7 +119,12 @@ def application(profile):
         "allow_csv_stream": False,
         "force_https_urls": profile.get("https", True),
     }
-    config = {"allow": {"id": "viewer"}, "databases": policy, "settings": settings}
+    config = {
+        "allow": {"id": "viewer"},
+        "permissions": {"datasette-agent": {"id": "viewer"}},
+        "databases": policy,
+        "settings": settings,
+    }
     ds = Datasette(
         files=files,
         config=config,

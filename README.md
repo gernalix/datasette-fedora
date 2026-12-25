@@ -1,8 +1,8 @@
 # Datasette on Fedora
 
-A loopback service for browsing private SQLite data with Datasette **1.0a41**,
-the map and HTML extensions, and the alpha write UI. Only explicitly listed
-files are loaded. Every HTTP route requires a verified Cloudflare Access
+A loopback service for browsing private SQLite data with Datasette **1.0a44**,
+the map and HTML extensions, Charts, Agent, and the alpha write UI. Only explicitly
+listed files are loaded. Every HTTP route requires a verified Cloudflare Access
 identity, including static assets, JSON endpoints, and plugin routes.
 
 ## Configure
@@ -26,6 +26,11 @@ land in the producer's existing tables and become visible on the next refresh.
 Use stable primary keys and avoid joins with private state. Downloading whole
 databases is disabled. Read SQL is available to the verified account, so all
 materialized tables must be appropriate for that account.
+
+Charts appears on table and query pages. The verified viewer can open
+`/-/agent` for interactive chat. Background agents require a separate
+permission. Chat needs a tool-capable model available to the service.
+The default internal database holds conversations in memory until restart.
 
 ## Validation
 

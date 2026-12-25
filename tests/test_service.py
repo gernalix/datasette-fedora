@@ -93,6 +93,17 @@ class Service(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(value.json(), [{"id": 1, "title": "Oak"}])
 
+    async def test_charts_and_agent_require_access(self):
+        headers = self.identity()
+        charts = "/sample/sample_rows/-/charts/suggest.json"
+        for path in (charts, "/-/agent"):
+            self.assertEqual((await self.client.get(path)).status_code, 403)
+        suggestions = await self.client.get(charts, headers=headers)
+        self.assertTrue(suggestions.json()["ok"])
+        self.assertEqual((await self.client.get("/-/agent", headers=headers)).status_code, 200)
+        background = await self.client.get("/-/agent/background", headers=headers)
+        self.assertEqual(background.status_code, 403)
+
     async def test_edit_source(self):
         headers = {**self.identity(), "Content-Type": "application/json"}
         r = await self.client.post(

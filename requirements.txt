@@ -1,4 +1,6 @@
-datasette==1.0a41
+datasette==1.0a44
+datasette-charts==0.5a0
+datasette-agent==0.8a0
 uvicorn==0.58.0
 datasette-cluster-map==0.18.2
 datasette-leaflet==0.2.2

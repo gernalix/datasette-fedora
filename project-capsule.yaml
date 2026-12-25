@@ -1,0 +1,132 @@
+schema_version: c2.project-capsule.v1
+identity:
+  project_id: 138
+  slug: datasette-fedora
+  repository_id: R0149
+scope:
+  purpose: Browse selected SQLite data through an authenticated, loopback-only Datasette service.
+  boundaries:
+    - Producers own their databases, schemas and backups. Profiles and destinations stay private.
+    - The browsing catalogue changes presentation. It does not grant or restrict access.
+repository:
+  canonical_workdir: ~/projects/datasette-fedora
+  branch_policy: Work in isolated branches, review the public file list and integrate serially into main.
+architecture:
+  summary: >-
+    service.py builds the ASGI application. gateway.py verifies the Access assertion
+    before dispatching requests. The identity, browsing and timeline plugins provide
+    the viewer context, catalogue and bounded daily queries. projection.py builds
+    filtered copies. time_projection.py publishes restricted time records separately.
+  entrypoints: [service.py, projection.py, time_projection.py]
+  important_paths:
+    - gateway.py
+    - config.example.yaml
+    - plugins/identity.py
+    - plugins/browsing.py
+    - plugins/timeline.py
+    - templates
+    - deploy/systemd/datasette.service
+    - requirements.txt
+    - Dockerfile
+    - tests/sample.py
+    - tests/browser.py
+    - tools/public_tree.py
+    - tools/sources.txt
+dependencies:
+  - name: Python, SQLite and the pinned Datasette alpha and plugins
+    purpose: Serve the selected files, charts and authenticated interactive views.
+  - name: Uvicorn, PyYAML and PyJWT with cryptography
+    purpose: Load the private profile, verify signed assertions and serve HTTP on loopback.
+  - name: Docker and Chrome
+    purpose: The public CI checks the image build and exercises a temporary browser fixture.
+data:
+  schema: >-
+    The profile selects databases and explicit tables and views. Projection reads
+    use the filtered copy. Approved edits apply to the producer and appear after
+    refresh. The optional time projection exposes only approved time and category fields.
+  migrations: >-
+    Back up the producer through its owner before schema changes. Rebuild projections
+    through the documented helpers and retain the prior valid copy on failure.
+runtime:
+  services: [datasette.service]
+  timers: []
+  containers: [Optional application image built from Dockerfile]
+devices: []
+commands:
+  setup:
+    not_applicable: Provision requirements.txt in the target environment separately from verification.
+  build:
+    argv: [docker, build, --tag, "datasette-test:local", .]
+    cwd: .
+  test_targeted:
+    argv: [python3, -B, -m, unittest, tests.test_time_projection, -v]
+    cwd: .
+  test_full:
+    argv: &suite [python3, -B, -m, unittest, discover, -s, tests, -v]
+    cwd: .
+  lint:
+    argv: &tree [python3, -B, tools/public_tree.py]
+    cwd: .
+  deploy_install:
+    not_applicable: Only the host owner can provision a private profile and activate the service.
+  smoke:
+    argv: [python3, -B, -m, tests.browser]
+    cwd: .
+  verify:
+    fast:
+      argv: [bash, -ec, 'exec python3 -B "$HOME/.local/share/codex-roadmap/source/tools/project_capsule.py" --repo . --mode FAST']
+      cwd: .
+    full:
+      argv: [bash, -ec, 'exec python3 -B "$HOME/.local/share/codex-roadmap/source/tools/project_capsule.py" --repo . --mode FULL']
+      cwd: .
+safety:
+  invariants:
+    - Require a verified viewer on every route. Keep database downloads disabled.
+    - Treat every served table as queryable. Allow writes only to explicitly selected tables.
+    - Keep real profiles, secrets, database files and backup copies outside Git.
+  risky_operations:
+    - Editing producers, refreshing live projections and deploying services require separate review.
+  recovery:
+    - Restore from a verified producer backup only after reconciling intervening writes.
+    - Roll back the service and its compatible profile together.
+acceptance:
+  - The tracked tree exactly matches tools/sources.txt and the capsule matches the registered source.
+  - Synthetic tests cover assertion failures, write restrictions, projection refresh and daily queries.
+  - Public CI also checks the browser fixture, the image build, code style, history and dependencies.
+references:
+  megavault: Local source registry and verification receipts
+  c2: Historical reference only. No dispatcher is required.
+freshness:
+  reviewed_commit: 43e86e03b2fb2bc1d05c39b9a1c968ed659d3979
+  watch_paths:
+    - service.py
+    - gateway.py
+    - projection.py
+    - time_projection.py
+    - plugins
+    - templates
+    - requirements.txt
+    - pyproject.toml
+    - config.example.yaml
+    - Dockerfile
+    - .dockerignore
+    - deploy
+    - tests
+    - tools
+    - .github/workflows
+artifacts:
+  agents: AGENTS.md
+  architecture: service.py
+  data_model: projection.py
+  operations: README.md
+  privacy: SECURITY.md
+  public_sources: tools/sources.txt
+validation_hooks:
+  - {id: public-source-list, argv: *tree, cwd: ., safe: true}
+  - {id: synthetic-service-tests, argv: *suite, cwd: ., safe: true}
+change_verification:
+  - paths: ["*.md", project-capsule.yaml, .gitignore, LICENSE, tools/sources.txt]
+    commands: [lint]
+  - paths: ["*.py", "templates/*", "plugins/*", "tests/*", "deploy/*", "tools/*.py", ".github/workflows/*",
+            requirements.txt, pyproject.toml, config.example.yaml, Dockerfile, .dockerignore]
+    commands: [test_full, lint]

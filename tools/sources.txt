@@ -2,6 +2,7 @@
 .github/workflows/ci.yml
 .github/workflows/security.yml
 .gitignore
+AGENTS.md
 Dockerfile
 LICENSE
 README.md
@@ -12,6 +13,7 @@ gateway.py
 plugins/browsing.py
 plugins/identity.py
 plugins/timeline.py
+project-capsule.yaml
 projection.py
 pyproject.toml
 requirements.txt

@@ -97,7 +97,7 @@ references:
   megavault: Local source registry and verification receipts
   c2: Historical reference only. No dispatcher is required.
 freshness:
-  reviewed_commit: 2d527a764706a0c64e78c5449263633aa3966478
+  reviewed_commit: 5b63befab081502ca0a1fcda5e895c8eb1e8e5f9
   watch_paths:
     - service.py
     - gateway.py

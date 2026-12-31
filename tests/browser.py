@@ -58,6 +58,7 @@ def main():
             dom = rendered("/sample/records")
             expected = (
                 "2/7/26 00:04",
+                'href="/sample/records?recorded_at__day=2026-07-02"',
                 ">Recorded</a>",
                 "<title>Entries · Notebook:",
                 '<option value="recorded_at">Recorded</option>',
@@ -65,6 +66,17 @@ def main():
             )
             if any(marker not in dom for marker in expected) or "private_state" in dom:
                 raise RuntimeError("Browser acceptance failed")
+            filtered = rendered("/sample/items?tags__tag=art&started_utc__day=2026-07-02")
+            expected = (
+                'value="day" selected',
+                'value="tag" selected',
+                'data-row="1"',
+                'data-row="3"',
+                "title__exact=Oak+%26+Pine",
+                "tags__tag=caff%C3%A8",
+            )
+            if any(marker not in filtered for marker in expected) or 'data-row="2"' in filtered:
+                raise RuntimeError("Cell filter browser acceptance failed")
             day = rendered("/-/timeline?day=2026-07-02")
             if not all(m in day for m in ("Daily timeline", "2/7/26 00:04", "Notebook", "1 event")):
                 raise RuntimeError("Timeline browser acceptance failed")

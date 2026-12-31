@@ -37,6 +37,15 @@ def example(directory, *, browsing=False):
             insert into maintenance values(1);
             create table records(id integer primary key, recorded_at text);
             insert into records values(1, '2026-07-01T22:04:59Z');
+            create table items(
+                id integer primary key, title text, started_utc text, tags text, note text, n integer
+            );
+            insert into items values
+                (1, 'Oak & Pine', '2026-07-01T22:04:59Z', '["art","caffè","R&D"]', 'Walk #art #summer', 0),
+                (2, 'Oak & Pine', '2026-07-02 21:59:59', 'artwork, caffè', 'See #artwork', 0),
+                (3, 'Cedar', '2026-07-02T03:04:05+02:00', 'craft; art | sale', 'With #art.', 7),
+                (4, 'Pine', '2026-07-02T22:00:00Z', '#art #craft', '', null),
+                (5, 'Oak & Pine', '2026-07-01T21:59:59Z', 'art', null, 2);
             """)
         catalogue = {
             "timezone": "Europe/Paris",

@@ -32,6 +32,29 @@ Charts appears on table and query pages. The verified viewer can open
 permission. Chat needs a tool-capable model available to the service.
 The default internal database holds conversations in memory until restart.
 
+## Filter a table by clicking
+
+On a table or view, click a value to filter that column across all pages.
+The links keep other filters and sorting and return to the first page.
+Use **Clear filters** to start over. Row links, foreign keys, URLs and file
+downloads keep their original actions. Use the small funnel beside them to
+filter instead.
+
+- A date selects its entire calendar day in the display timezone (UTC by
+  default). The **on day** filter accepts YYYY-MM-DD.
+- Click a tag to find that whole tag. For example, `#art` matches `art` and
+  excludes `artwork`. Matching is case sensitive. Additional tags narrow the
+  results. The funnel beside a group matches the complete cell.
+- Hashtags work in plain text. Tag columns such as `tags`, `book_tags`,
+  `tags_json`, `hashtags`, `labels`, `keywords` and `etichette` also accept
+  JSON string arrays or lists separated by commas, semicolons, pipes,
+  tabs or line breaks. Use JSON for tags containing separators.
+- Empty strings and NULL have separate filters. Binary, multiline and long
+  values use a SHA-256 digest so the entire value stays out of the URL.
+
+These are read filters. They leave the stored values and row actions intact.
+Saved SQL query results and individual row pages retain their original layout.
+
 ## Validation
 
 Public CI runs standard-library tests, a Chrome smoke test, static checks and
@@ -70,7 +93,7 @@ browsing:
 The display layer formats ISO dates and named Unix timestamps as day/month/year
 with a two-digit year and 24-hour time. Hover over a date to see its source.
 Calendar dates use midnight. Naive times are local except for columns ending in
-`_utc` or listed in `browsing.naive_utc`. Filtering, editing, exports, and API
+`_utc` or listed in `browsing.naive_utc`. Exact filters, edits, exports and API
 values use the original data. Navigation choices grant no permissions and do not
 restrict SQL or direct links. Keep sensitive data out of every served database.
 

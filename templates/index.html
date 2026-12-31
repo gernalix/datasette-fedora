@@ -1,6 +1,6 @@
 {% extends "default:index.html" %}
 {% import "_catalogue.html" as ui with context %}
-{% block title %}{{ metadata.title or "Datasette" }} · Quick views{% endblock %}
+{% block title %}{% if catalogue %}{{ metadata.title or "Datasette" }} · Quick views{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block extra_head %}{{ super() }}{{ ui.styles() }}{% endblock %}
 {% block content %}
 {% if catalogue %}

@@ -1,3 +1,4 @@
+{% if cell_links %}{% set display_rows = cell_links.rows(display_rows) %}{% endif %}
 {% include "default:_table.html" %}
 {% if catalogue and database and table %}
 {% set labels = catalogue.menus.get(database, {}).get("columns", {}) %}

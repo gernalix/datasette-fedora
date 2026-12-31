@@ -130,7 +130,7 @@ def application(profile):
         config=config,
         cache_headers=False,
         plugins_dir=str(Path(__file__).parent / "plugins"),
-        template_dir=str(Path(__file__).parent / "templates") if browsing else None,
+        template_dir=str(Path(__file__).parent / "templates"),
         metadata=profile.get("metadata") or {},
     )
     ds.browser_settings = browsing

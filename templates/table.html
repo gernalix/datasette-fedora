@@ -1,0 +1,57 @@
+{% extends "default:table.html" %}
+{% if cell_filters %}{% set filters = cell_filters(filters.pairs) %}{% endif %}
+{% block extra_head %}
+{{ super() }}
+<style>
+table.rows-and-columns td a.cell-filter {
+    text-decoration: underline dotted;
+    text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+    text-underline-offset: .2em;
+}
+table.rows-and-columns td a.cell-filter:is(:hover, :focus-visible) {
+    color: var(--accent);
+    text-decoration: underline;
+}
+table.rows-and-columns td a.filter-tag {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    background: #e8f4f3;
+    color: #075e59;
+    padding: 0 .35em;
+    border-radius: .3em;
+}
+table.rows-and-columns td:has(.cell-filter) { cursor: pointer }
+.filter-icon {
+    display: inline-block;
+    width: 1.35em;
+    height: 1.35em;
+    margin-left: .25em;
+    vertical-align: middle;
+    background: currentColor;
+    clip-path: polygon(18% 20%,82% 20%,57% 51%,57% 70%,43% 80%,43% 51%);
+}
+@media (max-width: 576px) {
+    table.rows-and-columns td a.filter-tag { padding: .2em .5em; margin: .1em 0 }
+    .filter-icon { width: 1.65em; height: 1.65em; margin-left: .5em }
+}
+@media (min-width: 577px) {
+    table.rows-and-columns td:is(.type-int, .type-float):has(> .cell-filter:only-child) {
+        text-align: right;
+        padding-right: calc(.5rem + .23rem + 25px);
+    }
+}
+</style>
+<script>
+// Links handle keyboard navigation and clicks on values. Also accept clicks
+// in the surrounding cell, leaving selection and the built-in actions alone.
+document.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || !window.getSelection().isCollapsed) return;
+    const td = event.target.closest("table.rows-and-columns tbody td");
+    if (!td || event.target.closest("a, button, input, select, textarea, [contenteditable]")) return;
+    const link = td.querySelector("a.cell-filter:not(.filter-tag), a.filter-tag:only-child");
+    if (link) link.click();
+});
+</script>
+{% endblock %}

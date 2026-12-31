@@ -93,6 +93,13 @@ class Service(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(value.json(), [{"id": 1, "title": "Oak"}])
 
+    async def test_table_links_without_optional_catalogue(self):
+        response = await self.client.get("/sample/sample_rows", headers=self.identity())
+        self.assertIn('href="/sample/sample_rows?title__exact=Oak"', response.text)
+        self.assertIn('href="/sample/sample_rows/1"', response.text)
+        self.assertIn('data-row-action="edit"', response.text)
+        self.assertIn('data-row-action="delete"', response.text)
+
     async def test_charts_and_agent_require_access(self):
         headers = self.identity()
         charts = "/sample/sample_rows/-/charts/suggest.json"

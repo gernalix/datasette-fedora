@@ -1,6 +1,6 @@
 # Datasette on Fedora
 
-A loopback service for browsing private SQLite data with Datasette **1.0a44**,
+A loopback service for browsing private SQLite data with Datasette **1.0a49**,
 the map and HTML extensions, Charts, Agent, and the alpha write UI. Only explicitly
 listed files are loaded. Every HTTP route requires a verified Cloudflare Access
 identity, including static assets, JSON endpoints, and plugin routes.

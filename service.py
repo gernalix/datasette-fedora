@@ -57,7 +57,7 @@ class Projection(Database):
 
 
 def application(profile):
-    if version("datasette") != "1.0a44":
+    if version("datasette") != "1.0a49":
         raise RuntimeError("This release requires the pinned Datasette alpha")
     specs = profile["databases"]
     browsing = profile.get("browsing") or {}

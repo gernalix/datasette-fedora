@@ -1,4 +1,4 @@
-datasette==1.0a44
+datasette==1.0a49
 datasette-charts==0.5a0
 datasette-agent==0.8a0
 uvicorn==0.58.0

@@ -122,6 +122,8 @@ def application(profile):
     config = {
         "allow": {"id": "viewer"},
         "permissions": {"datasette-agent": {"id": "viewer"}},
+        # Keep the gateway's referrer policy on requests for external map tiles.
+        "plugins": {"datasette-leaflet": {"tile_referrer_policy": "same-origin"}},
         "databases": policy,
         "settings": settings,
     }

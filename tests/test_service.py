@@ -111,6 +111,35 @@ class Service(unittest.IsolatedAsyncioTestCase):
         background = await self.client.get("/-/agent/background", headers=headers)
         self.assertEqual(background.status_code, 403)
 
+    async def test_map_scripts_and_tiles_respect_access_and_referrer_policy(self):
+        with closing(sqlite3.connect(self.root / "sample.db")) as db:
+            db.executescript("""
+                create table places(name text, latitude real, longitude real);
+                insert into places values('Oak', 52.3, 4.9);
+            """)
+        headers = self.identity()
+        page = "/sample/places"
+        self.assertEqual((await self.client.get(page)).status_code, 403)
+        response = await self.client.get(page, headers=headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["referrer-policy"], "same-origin")
+        self.assertIn('TILE_REFERRER_POLICY: "same-origin"', response.text)
+        for column in ("latitude", "longitude"):
+            self.assertIn(f'MAP_{column.upper()}_COLUMN = "{column}"', response.text)
+        for asset in (
+            "datasette-cluster-map/datasette-cluster-map.js",
+            "datasette-cluster-map/leaflet.markercluster.min.js",
+            "datasette-cluster-map/leaflet.markercluster.css",
+            "datasette-leaflet/leaflet-v1.9.4.js",
+            "datasette-leaflet/leaflet-v1.9.4.css",
+        ):
+            url = "/-/static-plugins/" + asset
+            self.assertIn(url, response.text)
+            self.assertEqual((await self.client.get(url)).status_code, 403)
+            resource = await self.client.get(url, headers=headers)
+            self.assertEqual(resource.status_code, 200)
+            self.assertIn("no-store", resource.headers["cache-control"])
+
     async def test_edit_source(self):
         headers = {**self.identity(), "Content-Type": "application/json"}
         r = await self.client.post(
